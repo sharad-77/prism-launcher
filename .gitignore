@@ -1,0 +1,19 @@
+# Build output
+build/
+dist/
+
+# Downloaded packaging tools
+build-tools/
+
+# Packaging artifacts
+*.AppImage
+*.pkg.tar*
+*.tar.gz
+packaging/arch/pkg/
+packaging/arch/src/
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*~

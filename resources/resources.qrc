@@ -1,0 +1,21 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="qml/Main.qml">../qml/Main.qml</file>
+        <file alias="qml/ThemePalette.qml">../qml/ThemePalette.qml</file>
+        <file alias="qml/ActionsModal.qml">../qml/ActionsModal.qml</file>
+        <file alias="qml/SettingsView.qml">../qml/SettingsView.qml</file>
+        <file alias="icons/prism-launcher.svg">icons/prism-launcher.svg</file>
+        <file alias="icons/search.svg">icons/search.svg</file>
+        <file alias="icons/calc.svg">icons/calc.svg</file>
+        <file alias="icons/clipboard.svg">icons/clipboard.svg</file>
+        <file alias="icons/window.svg">icons/window.svg</file>
+        <file alias="icons/workspace.svg">icons/workspace.svg</file>
+        <file alias="icons/terminal.svg">icons/terminal.svg</file>
+        <file alias="icons/folder.svg">icons/folder.svg</file>
+        <file alias="icons/gear.svg">icons/gear.svg</file>
+        <file alias="icons/link.svg">icons/link.svg</file>
+        <file alias="icons/power.svg">icons/power.svg</file>
+        <file alias="icons/split.svg">icons/split.svg</file>
+        <file alias="icons/app.svg">icons/app.svg</file>
+    </qresource>
+</RCC>

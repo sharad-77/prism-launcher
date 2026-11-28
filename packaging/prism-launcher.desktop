@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Prism Launcher
+Comment=Raycast-inspired command palette, window manager, clipboard history, and app launcher
+GenericName=Application Launcher
+Exec=prism-launcher
+Icon=prism-launcher
+Terminal=false
+Type=Application
+Categories=Utility;
+StartupNotify=false
+Keywords=launcher;raycast;clipboard;windows;calculator;
