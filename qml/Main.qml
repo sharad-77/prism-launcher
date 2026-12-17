@@ -27,7 +27,8 @@ Window {
         id: focusHideTimer
         interval: 90
         onTriggered: {
-            if (!rootWindow.active && controller.windowVisible && !controller.settingsOpen) {
+            if (!rootWindow.active && controller.windowVisible && !controller.settingsOpen &&
+                x11Helper.shouldHideOnFocusLoss()) {
                 controller.hideLauncher()
             }
         }
@@ -35,7 +36,9 @@ Window {
 
     onActiveChanged: {
         if (!active && controller.windowVisible && !controller.settingsOpen) {
-            focusHideTimer.restart()
+            if (x11Helper.shouldHideOnFocusLoss()) {
+                focusHideTimer.restart()
+            }
         } else if (active && !controller.settingsOpen) {
             focusHideTimer.stop()
             searchInput.forceActiveFocus()

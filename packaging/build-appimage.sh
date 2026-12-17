@@ -88,7 +88,7 @@ ldd "$BUILD_DIR/prism-launcher" | grep -oP '/usr/lib/\S+' | while read -r lib; d
     # Skip system-standard libs
     case "$base" in
         libc.so*|libm.so*|libdl.so*|libpthread.so*|librt.so*|ld-linux*) continue ;;
-        libX11.so*|libxcb.so*|libXext.so*|libXau.so*|libXdmcp.so*) continue ;;
+        libX11.so*|libxcb.so*|libXext.so*|libXau.so*|libXdmcp.so*|libXi.so*) continue ;;
         libGL.so*|libGLX.so*|libGLdispatch.so*|libEGL.so*) continue ;;
         libOpenGL.so*|libdrm.so*|libgbm.so*) continue ;;
         libstdc++.so*|libgcc_s.so*) continue ;;

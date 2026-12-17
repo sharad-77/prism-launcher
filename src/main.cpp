@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QCursor>
+#include <QDateTime>
 #include <QDebug>
 #include <QIcon>
 #include <QLocalServer>
@@ -51,7 +52,7 @@ int main(int argc, char* argv[]) {
     }
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Prism Launcher"));
-    app.setApplicationVersion(QStringLiteral("1.0.0"));
+    app.setApplicationVersion(QStringLiteral("1.0.1"));
     app.setOrganizationName(QStringLiteral("Prism"));
     app.setQuitOnLastWindowClosed(false);
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/prism-launcher.svg")));
@@ -100,6 +101,7 @@ int main(int argc, char* argv[]) {
     engine.addImageProvider(QStringLiteral("appicon"), new AppIconProvider());
     engine.rootContext()->setContextProperty(QStringLiteral("controller"), &controller);
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("x11Helper"), &hotkeyMgr);
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     if (engine.rootObjects().isEmpty()) {
         return 1;
@@ -110,21 +112,56 @@ int main(int argc, char* argv[]) {
 
     controller.setLauncherWindowId(static_cast<unsigned long>(mainWin->winId()));
 
-    auto showWindowClean = [&]() {
-        positionOnActiveMonitor(mainWin);
-        X11HotkeyManager::configureFramelessShadowWindow(mainWin, 24);
-        mainWin->show();
+    qint64 lastOutsideHideMs = 0;
+
+    auto focusLauncherNow = [mainWin, &hotkeyMgr]() {
+        const unsigned long wid = static_cast<unsigned long>(mainWin->winId());
         mainWin->raise();
         mainWin->requestActivate();
-        X11HotkeyManager::activateWindowById(
-            static_cast<unsigned long>(mainWin->winId()),
-            hotkeyMgr.currentEventTimestamp());
+        X11HotkeyManager::activateWindowById(wid, hotkeyMgr.currentEventTimestamp());
+        X11HotkeyManager::forceInputFocus(wid);
+    };
+
+    auto showWindowClean = [&]() {
+        lastOutsideHideMs = 0;
+        positionOnActiveMonitor(mainWin);
+        hotkeyMgr.setSuspendFocusGuard(controller.settingsOpen());
+        hotkeyMgr.beginFocusSession(mainWin, 24);
+        X11HotkeyManager::configureFramelessShadowWindow(mainWin, 24);
+        mainWin->show();
+        X11HotkeyManager::configureFramelessShadowWindow(mainWin, 24);
+        focusLauncherNow();
+        QTimer::singleShot(35, mainWin, [&controller, mainWin, &hotkeyMgr, focusLauncherNow]() {
+            if (controller.windowVisible() && !controller.settingsOpen() &&
+                !mainWin->isActive() && !hotkeyMgr.shouldHideOnFocusLoss()) {
+                focusLauncherNow();
+            }
+        });
     };
 
     QObject::connect(&controller, &LauncherController::requestShowOnActiveScreen, showWindowClean);
-    QObject::connect(&controller, &LauncherController::requestHideWindow, [mainWin]() {
+    QObject::connect(&controller, &LauncherController::requestHideWindow, [mainWin, &hotkeyMgr]() {
+        hotkeyMgr.endFocusSession();
         mainWin->hide();
     });
+    QObject::connect(&controller, &LauncherController::settingsOpenChanged, &hotkeyMgr, [&]() {
+        hotkeyMgr.setSuspendFocusGuard(controller.settingsOpen());
+        if (!controller.settingsOpen() && controller.windowVisible()) {
+            focusLauncherNow();
+        }
+    });
+    QObject::connect(&hotkeyMgr, &X11HotkeyManager::outsideClickDetected, &controller, [&]() {
+        if (controller.windowVisible() && !controller.settingsOpen()) {
+            lastOutsideHideMs = QDateTime::currentMSecsSinceEpoch();
+            controller.hideLauncher();
+        }
+    }, Qt::QueuedConnection);
+    QObject::connect(&hotkeyMgr, &X11HotkeyManager::reclaimFocusRequested, mainWin, [&]() {
+        if (controller.windowVisible() && !controller.settingsOpen() &&
+            !hotkeyMgr.shouldHideOnFocusLoss()) {
+            focusLauncherNow();
+        }
+    }, Qt::QueuedConnection);
 
     // System Tray Icon
     QSystemTrayIcon tray(QIcon(QStringLiteral(":/icons/prism-launcher.svg")), &app);
@@ -186,7 +223,15 @@ int main(int argc, char* argv[]) {
     QObject::connect(quitAct, &QAction::triggered, &app, &QApplication::quit);
     tray.setContextMenu(&trayMenu);
     QObject::connect(&tray, &QSystemTrayIcon::activated, &controller, [&](QSystemTrayIcon::ActivationReason reason) {
-        if (reason == QSystemTrayIcon::Trigger) controller.toggleLauncher();
+        if (reason == QSystemTrayIcon::Trigger) {
+            if (!controller.windowVisible() &&
+                lastOutsideHideMs > 0 &&
+                (QDateTime::currentMSecsSinceEpoch() - lastOutsideHideMs) < 350) {
+                lastOutsideHideMs = 0;
+                return;
+            }
+            controller.toggleLauncher();
+        }
     });
     tray.show();
     applyHotkeyRegistration(settings.hotkey(), true);

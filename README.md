@@ -45,7 +45,7 @@ On Arch/Manjaro:
 
 ```bash
 sudo pacman -S --needed base-devel cmake ninja \
-    qt6-base qt6-declarative qt6-svg qt6-5compat libx11
+    qt6-base qt6-declarative qt6-svg qt6-5compat libx11 libxi
 ```
 
 On Debian/Ubuntu:
@@ -53,7 +53,7 @@ On Debian/Ubuntu:
 ```bash
 sudo apt install cmake ninja-build g++ \
     qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-5compat-dev \
-    qml6-module-qt5compat-graphicaleffects libx11-dev
+    qml6-module-qt5compat-graphicaleffects libx11-dev libxi-dev
 ```
 
 ## Build from source
